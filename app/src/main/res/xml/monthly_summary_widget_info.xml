@@ -7,6 +7,7 @@
     android:minResizeWidth="140dp"
     android:minResizeHeight="110dp"
     android:previewImage="@drawable/widget_monthly_summary_preview"
+    android:previewLayout="@layout/widget_monthly_summary"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="3"
     android:targetCellHeight="2"

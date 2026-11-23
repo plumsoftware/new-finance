@@ -9,7 +9,7 @@
     <color name="white">#FFFFFFFF</color>
 
     <!-- Widget palette -->
-    <color name="widget_primary">#0A84FF</color>
+    <color name="widget_primary">#007AFF</color>
     <color name="widget_primary_dark">#0067D9</color>
     <color name="widget_text_primary">#FFFFFFFF</color>
     <color name="widget_text_secondary">#CDE4FF</color>
@@ -41,14 +41,15 @@
     <color name="widget_goals_percent_orange">#F29900</color>
 
     <!-- Monthly summary widget -->
-    <color name="widget_monthly_bg">#FFF5F5F7</color>
-    <color name="widget_monthly_title_text">#7D7D82</color>
-    <color name="widget_monthly_balance_text">#141416</color>
-    <color name="widget_monthly_badge_bg">#E6F4EA</color>
-    <color name="widget_monthly_badge_text">#34A853</color>
-    <color name="widget_monthly_legend_text">#5F6368</color>
-    <color name="widget_monthly_divider">#FFDADAE0</color>
-    <color name="widget_monthly_label_text">#4F4F55</color>
-    <color name="widget_monthly_income_text">#34A853</color>
-    <color name="widget_monthly_expense_text">#D93025</color>
+    <color name="widget_monthly_bg">@color/widget_primary</color>
+    <color name="widget_monthly_title_text">#D9EBFF</color>
+    <color name="widget_monthly_balance_text">#FFFFFFFF</color>
+    <color name="widget_monthly_badge_bg">#FFFFFFFF</color>
+    <color name="widget_monthly_badge_text">@color/widget_primary</color>
+    <color name="widget_monthly_legend_text">#FFFFFFFF</color>
+    <color name="widget_monthly_divider">#4DFFFFFF</color>
+    <color name="widget_monthly_label_text">#D9EBFF</color>
+    <color name="widget_monthly_income_text">#FFFFFFFF</color>
+    <color name="widget_monthly_expense_text">#FFFFFFFF</color>
+    <color name="widget_monthly_expense_marker">#FFDC8A</color>
 </resources>

@@ -59,9 +59,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
@@ -71,12 +73,14 @@ import ru.plumsoftware.finance.domain.achievements.AchievementId
 import ru.plumsoftware.finance.domain.budget.BudgetMath
 import ru.plumsoftware.finance.domain.budget.DailyBudget
 import ru.plumsoftware.finance.domain.model.AppSettings
+import ru.plumsoftware.finance.domain.model.BalanceBreakdown
 import ru.plumsoftware.finance.domain.model.Goal
 import ru.plumsoftware.finance.domain.model.progress
 import ru.plumsoftware.finance.domain.repository.AccountRepository
 import ru.plumsoftware.finance.domain.repository.SettingsRepository
 import ru.plumsoftware.finance.presentation.common.DateFmt
 import ru.plumsoftware.finance.presentation.common.Money
+import ru.plumsoftware.finance.presentation.common.SavingsBalanceDetails
 import ru.plumsoftware.finance.presentation.common.TxItem
 import ru.plumsoftware.finance.presentation.common.hasPendingPermissions
 import ru.plumsoftware.finance.presentation.permissions.PermissionsBottomSheet
@@ -146,6 +150,15 @@ fun HomeScreen(
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) resumeTick++ }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(lifecycleOwner) {
+        // Лимит должен перейти на новый день даже без добавления операции.
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                viewModel.refreshDate()
+                delay(60_000L)
+            }
+        }
     }
     LaunchedEffect(Unit) {
         settingsRepository.settings.first()
@@ -226,10 +239,13 @@ fun HomeScreen(
         }
         item(key = "hero") {
             BalanceHero(
-                balance = state.totalBalanceMinor,
+                balance = state.balanceBreakdown,
                 monthlyChange = state.monthlyNetMinor,
                 currency = state.currencyCode,
                 onOpen = onOpenAccountsClick,
+                budget = state.budget,
+                budgetLoaded = !state.isLoading,
+                onConfigureBudget = onOpenLimitsClick,
             )
         }
         item(key = "monthly-summary") {
@@ -333,10 +349,13 @@ private fun HomeHeader(streak: Int, hasUnread: Boolean, onStreak: () -> Unit, on
 // Карточка общего баланса на главном экране.
 @Composable
 private fun BalanceHero(
-    balance: Long,
+    balance: BalanceBreakdown,
     monthlyChange: Long,
     currency: String,
     onOpen: () -> Unit,
+    budget: DailyBudget?,
+    budgetLoaded: Boolean,
+    onConfigureBudget: () -> Unit,
 ) {
     val c = FinanceTheme.colors
     val primary = c.primary
@@ -349,105 +368,118 @@ private fun BalanceHero(
     )
     val visibility = LocalAmountVisibility.current
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .background(Brush.horizontalGradient(listOf(primary, lighterPrimary)))
-            .clickable(role = Role.Button, onClick = onOpen)
             .padding(start = 20.dp, top = 18.dp, end = 16.dp, bottom = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Center,
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val balanceText = masked(Money.formatRounded(balance, currency))
-            // Подбираем размер по доступной ширине и длине форматированной суммы.
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val baseSize = FinanceType.displayHero.fontSize.value
-                val estimatedTextWidth = balanceText.length * baseSize * 0.57f
-                val fittedSize = if (estimatedTextWidth > maxWidth.value) {
-                    (baseSize * maxWidth.value / estimatedTextWidth).coerceAtLeast(18f)
-                } else baseSize
-                Text(
-                    text = balanceText,
-                    modifier = Modifier.clickable(
-                        enabled = visibility.hidden,
-                        onClickLabel = stringResource(R.string.home_show),
-                        onClick = visibility.toggle,
-                    ),
-                    style = FinanceType.displayHero.copy(fontSize = fittedSize.sp),
-                    color = Color.White,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Clip,
-                )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(stringResource(R.string.balance_without_savings), style = FinanceType.bodySmall, color = Color.White.copy(alpha = 0.9f))
+                VSpace(6.dp)
+                val balanceText = masked(Money.format(balance.availableMinor, currency, forceFraction = true))
+                // Подбираем размер по доступной ширине и длине форматированной суммы.
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val baseSize = FinanceType.displayHero.fontSize.value
+                    val estimatedTextWidth = balanceText.length * baseSize * 0.57f
+                    val fittedSize = if (estimatedTextWidth > maxWidth.value) {
+                        (baseSize * maxWidth.value / estimatedTextWidth).coerceAtLeast(18f)
+                    } else baseSize
+                    Text(
+                        text = balanceText,
+                        modifier = Modifier.clickable(
+                            enabled = visibility.hidden,
+                            onClickLabel = stringResource(R.string.home_show),
+                            onClick = visibility.toggle,
+                        ),
+                        style = FinanceType.displayHero.copy(fontSize = fittedSize.sp),
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
+                VSpace(5.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = if (monthlyChange >= 0L) "▲" else "▼",
+                        style = FinanceType.caption.copy(fontWeight = FontWeight.Bold),
+                        color = if (monthlyChange >= 0L) c.onInkSuccess else Color.White.copy(alpha = 0.9f),
+                    )
+                    HSpace(4.dp)
+                    Text(
+                        text = masked(stringResource(R.string.balance_monthly_change,
+                            (if (monthlyChange > 0L) "+" else if (monthlyChange < 0L) "−" else "") +
+                                Money.formatRounded(kotlin.math.abs(monthlyChange), currency))),
+                        style = FinanceType.bodySmall.copy(fontWeight = FontWeight.Medium),
+                        color = if (monthlyChange >= 0L) c.onInkSuccess else Color.White.copy(alpha = 0.9f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            VSpace(5.dp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = if (monthlyChange >= 0L) "▲" else "▼",
-                    style = FinanceType.caption.copy(fontWeight = FontWeight.Bold),
-                    color = if (monthlyChange >= 0L) c.onInkSuccess else Color.White.copy(alpha = 0.9f),
-                )
-                HSpace(4.dp)
-                Text(
-                    text = buildString {
-                        append(if (monthlyChange > 0L) "+" else if (monthlyChange < 0L) "−" else "")
-                        append(Money.formatRounded(kotlin.math.abs(monthlyChange), currency))
-                        append(" за месяц")
-                    },
-                    style = FinanceType.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    color = if (monthlyChange >= 0L) c.onInkSuccess else Color.White.copy(alpha = 0.9f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+
+            Box(
+                modifier = Modifier
+                    .width(112.dp)
+                    .height(76.dp),
+            ) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                        .align(Alignment.BottomStart)
+                        .padding(start = 2.dp, end = 1.dp, top = 4.dp),
+                ) {
+                    val points = listOf(
+                        0.02f to 0.88f,
+                        0.16f to 0.78f,
+                        0.29f to 0.58f,
+                        0.42f to 0.34f,
+                        0.55f to 0.43f,
+                        0.68f to 0.28f,
+                        0.82f to 0.20f,
+                        0.98f to 0.06f,
+                    )
+                    val path = Path().apply {
+                        points.forEachIndexed { index, point ->
+                            val x = size.width * point.first
+                            val y = size.height * point.second
+                            if (index == 0) moveTo(x, y) else lineTo(x, y)
+                        }
+                    }
+                    drawPath(
+                        path = path,
+                        color = Color.White.copy(alpha = 0.78f),
+                        style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
+                    )
+                    val last = points.last()
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.95f),
+                        radius = 2.5.dp.toPx(),
+                        center = androidx.compose.ui.geometry.Offset(size.width * last.first, size.height * last.second),
+                    )
+                }
+
             }
         }
-
-        Box(
-            modifier = Modifier
-                .width(112.dp)
-                .height(76.dp),
-        ) {
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .align(Alignment.BottomStart)
-                    .padding(start = 2.dp, end = 1.dp, top = 4.dp),
-            ) {
-                val points = listOf(
-                    0.02f to 0.88f,
-                    0.16f to 0.78f,
-                    0.29f to 0.58f,
-                    0.42f to 0.34f,
-                    0.55f to 0.43f,
-                    0.68f to 0.28f,
-                    0.82f to 0.20f,
-                    0.98f to 0.06f,
-                )
-                val path = Path().apply {
-                    points.forEachIndexed { index, point ->
-                        val x = size.width * point.first
-                        val y = size.height * point.second
-                        if (index == 0) moveTo(x, y) else lineTo(x, y)
-                    }
-                }
-                drawPath(
-                    path = path,
-                    color = Color.White.copy(alpha = 0.78f),
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round),
-                )
-                val last = points.last()
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.95f),
-                    radius = 2.5.dp.toPx(),
-                    center = androidx.compose.ui.geometry.Offset(size.width * last.first, size.height * last.second),
-                )
-            }
-
+        VSpace(6.dp)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.2f)))
+        VSpace(4.dp)
+        Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen)) {
+            SavingsBalanceDetails(balance, currency)
+        }
+        if (budgetLoaded) {
+            VSpace(4.dp)
+            DailyBudgetSummary(budget, currency, onConfigureBudget)
         }
     }
 }
@@ -794,6 +826,11 @@ fun TxRow(op: TxItem, onClick: (() -> Unit)? = null, showAccount: Boolean = fals
         value = masked(Money.signed(op.amountMinor, op.isIncome, op.currencyCode)),
         valueColor = if (op.isIncome) c.successText else c.textPrimary,
         leading = { EmojiBadge(op.emoji, op.color, size = 42.dp) },
+        trailing = {
+            if (onClick != null && op.type != ru.plumsoftware.finance.domain.model.TransactionType.SAVINGS) {
+                IconButton44(R.drawable.ic_edit, stringResource(R.string.add_title_edit), onClick, tint = c.textSecondary)
+            }
+        },
         onClick = onClick,
     )
 }

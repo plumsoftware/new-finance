@@ -47,7 +47,7 @@ val presentationModule = module {
     viewModel { AnalyticsViewModel(get(), get(), get()) }
     viewModel { LimitsViewModel(get(), get(), get(), get()) }
     viewModel { NotificationsViewModel(get()) }
-    viewModel { AccountsViewModel(get(), get()) }
+    viewModel { AccountsViewModel(get(), get(), get()) }
     viewModel { (accountId: Long?) -> AccountEditorViewModel(accountId, get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), androidContext()) }
     viewModel { PermissionsViewModel(get()) }

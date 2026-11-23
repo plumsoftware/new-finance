@@ -397,4 +397,46 @@
     <string name="hint_swipe_recurring">Проведите по платежу влево, чтобы удалить его. Уже записанные операции останутся в истории. Чтобы поставить платёж на паузу, используйте переключатель.</string>
     <string name="hint_swipe_history">Проведите по операции влево, чтобы удалить её. Нажмите на операцию, чтобы изменить.</string>
     <string name="hint_swipe_notifications">Проведите по уведомлению влево, чтобы удалить его. Нажмите на него, чтобы открыть связанный экран.</string>
+
+    <!-- Transaction editing and amount calculator. -->
+    <string name="add_date_value">Дата: %1$s</string>
+    <string name="add_save_changes">Сохранить изменения</string>
+    <string name="add_updated">Изменения сохранены.</string>
+    <string name="add_edit_unavailable">Эту операцию нельзя изменить здесь. Пополнения накоплений открывайте из цели.</string>
+    <string name="add_calculation_error">Завершите расчёт. Сумма должна быть от 0 до 999 999 999,99; делить на ноль нельзя.</string>
+    <string name="add_calculator_hint">Введите следующую сумму и нажмите =</string>
+    <string name="add_calculator_clear">Очистить расчёт</string>
+    <string name="add_calculator_equals">Вычислить результат</string>
+    <string name="add_calculator_plus">Прибавить</string>
+    <string name="add_calculator_minus">Вычесть</string>
+    <string name="add_calculator_multiply">Умножить</string>
+    <string name="add_calculator_divide">Разделить</string>
+    <string name="add_load_failed">Не удалось загрузить операцию. Закройте экран и попробуйте снова.</string>
+
+    <!-- Daily spending limit on the home screen. -->
+    <string name="home_daily_limit_title">Дневной лимит</string>
+    <string name="home_daily_limit_configure">Настроить</string>
+    <string name="home_daily_limit_exceeded">Дневной лимит превышен на</string>
+    <string name="home_daily_limit_explanation">Остаток бюджета распределён на оставшиеся дни месяца, включая сегодня. Траты за сегодня уменьшают доступную сумму.</string>
+    <string name="home_daily_limit_no_data">Лимит рассчитывается из бюджета месяца, лимитов категорий или средних расходов за три предыдущих месяца. Чтобы начать сейчас, задайте бюджет.</string>
+
+    <!-- Category spending trends. -->
+    <string name="analytics_category_chart_title">Динамика расходов</string>
+    <string name="analytics_all_categories">Все категории</string>
+    <string name="analytics_category_no_expenses">За этот период расходов нет. Выберите другую категорию или диапазон дат.</string>
+    <string name="analytics_category_open_hint">Нажмите на категорию, чтобы увидеть, как менялись расходы.</string>
+    <string name="analytics_open_category_chart">Показать график расходов: %1$s</string>
+    <string name="analytics_category_scope_note">На графике — выбранная категория. Прогноз и отчёт показывают общую статистику.</string>
+    <string name="analytics_overall_report">Общий отчёт</string>
+
+    <!-- Balance with and without savings. -->
+    <string name="balance_without_savings">Без накоплений</string>
+    <string name="balance_savings">Накопления</string>
+    <string name="balance_with_savings">С накоплениями</string>
+    <string name="balance_monthly_change">%1$s за месяц</string>
+
+    <string name="home_daily_limit_collapse">Свернуть дневной лимит</string>
+    <string name="home_daily_limit_expand">Развернуть дневной лимит</string>
+    <string name="home_daily_limit_expanded">Развёрнуто</string>
+    <string name="home_daily_limit_collapsed">Свёрнуто</string>
 </resources>

@@ -162,6 +162,7 @@ fun SegmentedInk(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    activeColor: Color = FinanceTheme.colors.ink,
 ) {
     val c = FinanceTheme.colors
     SegmentedBase(
@@ -170,7 +171,7 @@ fun SegmentedInk(
         onSelect = onSelect,
         modifier = modifier,
         trackColor = c.surface,
-        activeColor = c.ink,
+        activeColor = activeColor,
         activeText = Color.White,
         inactiveText = c.textPrimary,
         outerRadius = 20.dp,

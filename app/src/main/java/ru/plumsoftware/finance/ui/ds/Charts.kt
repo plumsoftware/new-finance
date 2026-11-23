@@ -112,6 +112,7 @@ fun BarChart(
     summary: String,
     modifier: Modifier = Modifier,
     height: Dp = 120.dp,
+    onBarSelected: ((Int?) -> Unit)? = null,
 ) {
     val c = FinanceTheme.colors
     var selected by remember(bars) { mutableStateOf<Int?>(null) }
@@ -139,10 +140,14 @@ fun BarChart(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .semantics { contentDescription = bar.tooltip }
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
-                            ) { selected = if (selected == i) null else i },
+                            ) {
+                                selected = if (selected == i) null else i
+                                onBarSelected?.invoke(selected)
+                            },
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         Box(
@@ -155,7 +160,7 @@ fun BarChart(
                     }
                 }
             }
-            selected?.let { i ->
+            selected?.takeIf { onBarSelected == null }?.let { i ->
                 val frac = (i + 0.5f) / bars.size
                 Box(
                     Modifier

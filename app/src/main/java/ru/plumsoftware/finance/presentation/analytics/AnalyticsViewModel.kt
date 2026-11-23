@@ -27,6 +27,11 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToLong
 
+/** Идентификаторы Room положительные; отдельный вариант для операций без категории. */
+const val UNCATEGORIZED_CHART_ID = -1L
+
+private data class ChartSelection(val mode: PeriodMode, val custom: DateRange?, val categoryId: Long?)
+
 data class AnalyticsBar(val start: LocalDate, val end: LocalDate, val value: Long, val kind: BarKind, val axisLabel: String?)
 
 data class CategoryStat(val category: Category, val amount: Long, val share: Float, val excluded: Boolean, val relative: Float)
@@ -41,6 +46,11 @@ data class AnalyticsUiState(
     val comparePercent: Int? = null,
     val monthlyAverage: Long = 0,
     val bars: List<AnalyticsBar> = emptyList(),
+    val chartCategoryId: Long? = null,
+    val chartCategories: List<Category> = emptyList(),
+    val chartTotal: Long = 0,
+    val chartComparePercent: Int? = null,
+    val chartMonthlyAverage: Long = 0,
     val categories: List<CategoryStat> = emptyList(),
     val excludedIds: Set<Long> = emptySet(),
     val forecast: Long = 0,
@@ -62,6 +72,10 @@ class AnalyticsViewModel(
 
     private val mode = MutableStateFlow(PeriodMode.MONTH)
     private val custom = MutableStateFlow<DateRange?>(null)
+    private val chartCategoryId = MutableStateFlow<Long?>(null)
+    private val selection = combine(mode, custom, chartCategoryId) { mode, custom, id ->
+        ChartSelection(mode, custom, id)
+    }
 
     private val _events = MutableStateFlow<AnalyticsEvent?>(null)
     val events: StateFlow<AnalyticsEvent?> = _events
@@ -70,9 +84,11 @@ class AnalyticsViewModel(
         transactionRepository.observeAll(),
         categoryRepository.observeByType(CategoryType.EXPENSE, includeHidden = true),
         settingsRepository.settings,
-        mode,
-        custom,
-    ) { tx, cats, settings, m, c ->
+        selection,
+    ) { tx, cats, settings, selection ->
+        val m = selection.mode
+        val c = selection.custom
+        val selectedId = selection.categoryId?.takeIf { id -> id == UNCATEGORIZED_CHART_ID || cats.any { it.id == id } }
         val today = LocalDate.now()
         val range = AnalyticsMath.range(m, today, c)
         val excluded = settings.analyticsExcludedCategoryIds
@@ -83,12 +99,23 @@ class AnalyticsViewModel(
         val inc = inRange.filter { included(it.first.categoryId) }
         val total = inc.sumOf { it.first.amountMinor }
 
+        // Выбор категории меняет только график. Фильтры общей аналитики и отчёта сохраняются.
+        // Отдельную категорию можно изучить, даже если она исключена из общих итогов.
+        val chartExpenses = expenses.filter { (tx, _) ->
+            when (selectedId) {
+                null -> included(tx.categoryId)
+                UNCATEGORIZED_CHART_ID -> tx.categoryId == null
+                else -> tx.categoryId == selectedId
+            }
+        }
+        val chartInRange = chartExpenses.filter { it.second in range }
+        val chartTotal = chartInRange.sumOf { it.first.amountMinor }
         val prev = AnalyticsMath.previousRange(m, range, today)
-        val prevTotal = prev?.let { r -> expenses.filter { it.second in r && included(it.first.categoryId) }.sumOf { it.first.amountMinor } } ?: 0L
-        val compare = AnalyticsMath.comparePercent(total, prevTotal)
+        val prevTotal = prev?.let { r -> chartExpenses.filter { it.second in r }.sumOf { it.first.amountMinor } } ?: 0L
+        val compare = AnalyticsMath.comparePercent(chartTotal, prevTotal)
 
-        // Столбцы.
-        val byDate = inc.groupBy { it.second }.mapValues { e -> e.value.sumOf { it.first.amountMinor } }
+        // Пустые дни/месяцы остаются на оси: разрыв в расходах не исчезает с графика.
+        val byDate = chartInRange.groupBy { it.second }.mapValues { e -> e.value.sumOf { it.first.amountMinor } }
         val unit = AnalyticsMath.bucketUnit(m, range)
         val buckets = AnalyticsMath.buckets(range, unit, byDate)
         val labels = AnalyticsMath.axisLabelIndices(m, unit, buckets)
@@ -103,7 +130,8 @@ class AnalyticsViewModel(
             }
             val label = if (i !in labels) null else when {
                 m == PeriodMode.WEEK -> DateFmt.weekdayShort(b.start)
-                unit == BucketUnit.MONTH -> DateFmt.monthStandaloneShort(b.start)
+                unit == BucketUnit.MONTH -> DateFmt.monthStandaloneShort(b.start) +
+                    if (range.start.year != range.end.year) " ${b.start.year}" else ""
                 else -> b.start.dayOfMonth.toString()
             }
             AnalyticsBar(b.start, b.end, b.total, kind, label)
@@ -144,9 +172,16 @@ class AnalyticsViewModel(
             unit = unit,
             currencyCode = settings.defaultCurrencyCode,
             total = total,
-            comparePercent = compare,
+            comparePercent = AnalyticsMath.comparePercent(total, prev?.let { r ->
+                expenses.filter { it.second in r && included(it.first.categoryId) }.sumOf { it.first.amountMinor }
+            } ?: 0L),
             monthlyAverage = total / months,
             bars = bars,
+            chartCategoryId = selectedId,
+            chartCategories = cats.sortedWith(compareBy<Category> { it.sortOrder }.thenBy { it.name }),
+            chartTotal = chartTotal,
+            chartComparePercent = compare,
+            chartMonthlyAverage = chartTotal / months,
             categories = stats,
             excludedIds = excluded,
             forecast = forecast,
@@ -157,6 +192,10 @@ class AnalyticsViewModel(
             minDate = tx.minOfOrNull { it.dateMillis }?.let(DateFmt::toLocalDate) ?: today,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsUiState())
+
+    fun selectChartCategory(id: Long?) {
+        chartCategoryId.value = id
+    }
 
     fun setMode(m: PeriodMode) {
         mode.value = m

@@ -397,4 +397,46 @@
     <string name="hint_swipe_recurring">Swipe a payment to the left to delete it. Already recorded transactions stay in history. Use the switch to pause a payment.</string>
     <string name="hint_swipe_history">Swipe a transaction to the left to delete it. Tap a transaction to edit it.</string>
     <string name="hint_swipe_notifications">Swipe a notification to the left to delete it. Tap it to open the related screen.</string>
+
+    <!-- Transaction editing and amount calculator. -->
+    <string name="add_date_value">Date: %1$s</string>
+    <string name="add_save_changes">Save changes</string>
+    <string name="add_updated">Changes saved.</string>
+    <string name="add_edit_unavailable">This transaction cannot be edited here. Open savings deposits from their goal.</string>
+    <string name="add_calculation_error">Finish the calculation. The amount must be between 0 and 999,999,999.99; division by zero is not allowed.</string>
+    <string name="add_calculator_hint">Enter the next amount, then tap =</string>
+    <string name="add_calculator_clear">Clear calculation</string>
+    <string name="add_calculator_equals">Calculate result</string>
+    <string name="add_calculator_plus">Add</string>
+    <string name="add_calculator_minus">Subtract</string>
+    <string name="add_calculator_multiply">Multiply</string>
+    <string name="add_calculator_divide">Divide</string>
+    <string name="add_load_failed">Could not load the transaction. Close this screen and try again.</string>
+
+    <!-- Daily spending limit on the home screen. -->
+    <string name="home_daily_limit_title">Daily spending limit</string>
+    <string name="home_daily_limit_configure">Adjust</string>
+    <string name="home_daily_limit_exceeded">Daily limit exceeded by</string>
+    <string name="home_daily_limit_explanation">The remaining monthly budget is spread over the remaining days, including today. Today’s spending reduces the amount available.</string>
+    <string name="home_daily_limit_no_data">The limit is calculated from your monthly budget, category limits or average spending over the previous three months. Set a budget to start now.</string>
+
+    <!-- Category spending trends. -->
+    <string name="analytics_category_chart_title">Spending trends</string>
+    <string name="analytics_all_categories">All categories</string>
+    <string name="analytics_category_no_expenses">No expenses for this selection and period. Choose another category or date range.</string>
+    <string name="analytics_category_open_hint">Tap a category to see how its spending changed over time.</string>
+    <string name="analytics_open_category_chart">Show spending chart for %1$s</string>
+    <string name="analytics_category_scope_note">This chart shows the selected category. The forecast and report show overall statistics.</string>
+    <string name="analytics_overall_report">Overall report</string>
+
+    <!-- Balance with and without savings. -->
+    <string name="balance_without_savings">Without savings</string>
+    <string name="balance_savings">Savings</string>
+    <string name="balance_with_savings">Including savings</string>
+    <string name="balance_monthly_change">%1$s this month</string>
+
+    <string name="home_daily_limit_collapse">Collapse daily limit</string>
+    <string name="home_daily_limit_expand">Expand daily limit</string>
+    <string name="home_daily_limit_expanded">Expanded</string>
+    <string name="home_daily_limit_collapsed">Collapsed</string>
 </resources>

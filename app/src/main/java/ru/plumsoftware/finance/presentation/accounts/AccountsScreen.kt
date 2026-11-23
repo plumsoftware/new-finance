@@ -46,6 +46,7 @@ import org.koin.androidx.compose.koinViewModel
 import ru.plumsoftware.finance.R
 import ru.plumsoftware.finance.domain.model.AccountWithBalance
 import ru.plumsoftware.finance.presentation.common.Money
+import ru.plumsoftware.finance.presentation.common.SavingsBalanceDetails
 import ru.plumsoftware.finance.presentation.goals.colorFromHexOrDefault
 import ru.plumsoftware.finance.ui.ds.CardDivider
 import ru.plumsoftware.finance.ui.ds.EmojiBadge
@@ -58,6 +59,7 @@ import ru.plumsoftware.finance.ui.ds.SwipeHint
 import ru.plumsoftware.finance.ui.ds.SwipeHintButton
 import ru.plumsoftware.finance.ui.ds.rememberSwipeHint
 import ru.plumsoftware.finance.ui.ds.masked
+import ru.plumsoftware.finance.ui.ds.VSpace
 import ru.plumsoftware.finance.ui.theme.FinanceTheme
 import ru.plumsoftware.finance.ui.theme.FinanceType
 
@@ -106,14 +108,16 @@ fun AccountsScreen(
         ) {
             item {
                 InkCard(radius = 24.dp) {
-                    Text(stringResource(R.string.accounts_total), style = FinanceType.bodySmall, color = c.onInkSecondary)
+                    Text(stringResource(R.string.balance_without_savings), style = FinanceType.bodySmall, color = c.onInkSecondary)
                     val visibility = LocalAmountVisibility.current
                     Text(
-                        masked(Money.format(state.totalBalanceMinor, state.currencyCode, forceFraction = true)),
+                        masked(Money.format(state.balanceBreakdown.availableMinor, state.currencyCode, forceFraction = true)),
                         style = FinanceType.headlineLarge,
                         color = Color.White,
                         modifier = Modifier.clickable(enabled = visibility.hidden, onClick = visibility.toggle),
                     )
+                    SavingsBalanceDetails(state.balanceBreakdown, state.currencyCode)
+                    VSpace(8.dp)
                     Text(
                         pluralStringResource(R.plurals.pl_accounts, state.accounts.size, state.accounts.size),
                         style = FinanceType.caption,

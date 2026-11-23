@@ -2,6 +2,7 @@ package ru.plumsoftware.finance.presentation.addtransaction
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -57,6 +59,9 @@ import com.journeyapps.barcodescanner.ScanOptions
 import org.koin.androidx.compose.koinViewModel
 import ru.plumsoftware.finance.R
 import ru.plumsoftware.finance.domain.model.TransactionType
+import ru.plumsoftware.finance.domain.calculators.AmountCalculation
+import ru.plumsoftware.finance.presentation.common.DateFmt
+import java.time.LocalDate
 import ru.plumsoftware.finance.presentation.common.Money
 import ru.plumsoftware.finance.presentation.common.NBSP
 import ru.plumsoftware.finance.ui.ds.AmountInput
@@ -117,6 +122,18 @@ fun AddTransactionScreen(
         viewModel.clearError()
     }
 
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    val date = state.dateMillis?.let(DateFmt::toLocalDate) ?: LocalDate.now()
+    if (showDatePicker) {
+        TransactionDateSheet(
+            date = date,
+            onSelect = { viewModel.selectDate(it); showDatePicker = false },
+            onDismiss = { showDatePicker = false },
+        )
+    }
+    val amountScroll = rememberScrollState()
+    LaunchedEffect(state.input) { amountScroll.animateScrollTo(amountScroll.maxValue) }
+    val hasExpression = state.input.any { AmountCalculation.isOperator(it.toString()) }
     val isIncome = state.type == TransactionType.INCOME
     Column(
         Modifier
@@ -131,6 +148,13 @@ fun AddTransactionScreen(
             backIcon = R.drawable.ic_close,
             backDescription = stringResource(R.string.add_close),
         )
+        if (state.isLoading || state.loadFailed) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                if (state.isLoading) CircularProgressIndicator(color = c.primary)
+                else Text(stringResource(R.string.add_edit_unavailable), style = FinanceType.body, color = c.textSecondary)
+            }
+            return@Column
+        }
         Column(
             Modifier
                 .weight(1f)
@@ -157,13 +181,25 @@ fun AddTransactionScreen(
                         Text(stringResource(R.string.add_scan_reading), style = FinanceType.title, color = c.textSecondary)
                     }
                 } else {
-                    Text(
-                        text = "${AmountInput.display(state.input)}$NBSP${Money.symbol(state.currencyCode)}",
-                        style = FinanceType.displayAmount,
-                        color = if (isIncome) c.successText else c.textPrimary,
-                        maxLines = 1,
-                        textAlign = TextAlign.Center,
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${if (hasExpression) state.input else AmountInput.display(state.input)}$NBSP${Money.symbol(state.currencyCode)}",
+                            modifier = Modifier.horizontalScroll(amountScroll),
+                            style = FinanceType.displayAmount,
+                            color = if (isIncome) c.successText else c.textPrimary,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                        )
+                        if (hasExpression) {
+                            Text(
+                                text = AmountCalculation.minorOrNull(state.input)?.let { "= ${Money.format(it, state.currencyCode)}" }
+                                    ?: stringResource(R.string.add_calculator_hint),
+                                style = FinanceType.bodySmall,
+                                color = c.textSecondary,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -220,6 +256,18 @@ fun AddTransactionScreen(
             }
             VSpace(12.dp)
 
+            FChip(
+                text = stringResource(R.string.add_date_value, DateFmt.dayMonth(date) + " ${date.year}"),
+                selected = false,
+                onClick = { showDatePicker = true },
+                modifier = Modifier.padding(horizontal = 16.dp),
+                height = 44.dp,
+                leading = {
+                    Icon(painterResource(R.drawable.ic_calendar), null, tint = c.textSecondary, modifier = Modifier.size(18.dp))
+                },
+            )
+            VSpace(12.dp)
+
             // Счёт + заметка.
             Row(
                 Modifier
@@ -232,22 +280,24 @@ fun AddTransactionScreen(
                 NoteField(state.note, viewModel::setNote, Modifier.weight(1f))
             }
             VSpace(12.dp)
-        }
 
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            AmountKeypad(onKey = viewModel::onKey)
-            VSpace(12.dp)
-            ButtonPrimary(
-                text = if (state.amountMinor > 0) {
-                    stringResource(R.string.add_save_amount, Money.format(state.amountMinor, state.currencyCode))
-                } else {
-                    stringResource(R.string.save)
-                },
-                onClick = viewModel::save,
-                enabled = state.canSave,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            VSpace(12.dp)
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                AmountKeypad(onKey = viewModel::onKey, calculator = true)
+                VSpace(12.dp)
+                ButtonPrimary(
+                    text = if (state.isEdit) {
+                        stringResource(R.string.add_save_changes)
+                    } else if (state.amountMinor > 0) {
+                        stringResource(R.string.add_save_amount, Money.format(state.amountMinor, state.currencyCode))
+                    } else {
+                        stringResource(R.string.save)
+                    },
+                    onClick = viewModel::save,
+                    enabled = state.canSave,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                VSpace(12.dp)
+            }
         }
     }
 }

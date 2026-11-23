@@ -11,9 +11,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import ru.plumsoftware.finance.R
 import ru.plumsoftware.finance.data.notifications.LimitAlertService
 import ru.plumsoftware.finance.domain.budget.BudgetService
+import ru.plumsoftware.finance.domain.calculators.AmountCalculation
 import ru.plumsoftware.finance.domain.model.Account
 import ru.plumsoftware.finance.domain.model.Category
 import ru.plumsoftware.finance.domain.model.CategoryType
@@ -41,6 +43,9 @@ data class RecentTemplate(
 
 data class AddTransactionUiState(
     val isEdit: Boolean = false,
+    val isLoading: Boolean = true,
+    val loadFailed: Boolean = false,
+    val calculationDone: Boolean = false,
     val type: TransactionType = TransactionType.EXPENSE,
     val input: String = "",
     val note: String = "",
@@ -56,8 +61,8 @@ data class AddTransactionUiState(
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
 ) {
-    val amountMinor: Long get() = AmountInput.toMinor(input)
-    val canSave: Boolean get() = amountMinor > 0 && !isSaving
+    val amountMinor: Long get() = AmountCalculation.minorOrNull(input) ?: 0L
+    val canSave: Boolean get() = amountMinor > 0 && !isSaving && !isLoading && !loadFailed && !isScanning
 }
 
 /** Результат сохранения — текст снекбара Коппи (§6.2). */
@@ -89,27 +94,49 @@ class AddTransactionViewModel(
 
     init {
         viewModelScope.launch {
-            val settings = settingsRepository.settings.first()
-            val accounts = accountRepository.observeAllActive().first()
-            val existing = editId?.let { transactionRepository.getById(it) }
-            editing = existing
-            val type = existing?.type?.takeIf { it != TransactionType.SAVINGS } ?: TransactionType.EXPENSE
-            val selectedAccount = accounts.find { it.id == (existing?.accountId ?: settings.selectedAccountId) }
-                ?: accounts.firstOrNull()
-            val categories = loadCategories(type)
-            _uiState.update {
-                it.copy(
-                    type = type,
-                    accounts = accounts,
-                    selectedAccountId = selectedAccount?.id ?: 1L,
-                    currencyCode = existing?.currencyCode ?: selectedAccount?.currencyCode ?: settings.defaultCurrencyCode,
-                    categories = categories,
-                    selectedCategoryId = existing?.categoryId ?: resolveInitialCategoryId(categories),
-                    input = existing?.let { e -> AmountInput.fromMinor(e.amountMinor) } ?: "",
-                    note = existing?.note.orEmpty(),
-                    dateMillis = existing?.dateMillis,
-                    templates = loadTemplates(type, categories),
-                )
+            try {
+                val settings = settingsRepository.settings.first()
+                val activeAccounts = accountRepository.observeAllActive().first()
+                val existing = editId?.let { transactionRepository.getById(it) }
+                if (editId != null && (existing == null || existing.type == TransactionType.SAVINGS)) {
+                    _uiState.update { it.copy(isLoading = false, loadFailed = true,
+                        errorMessage = context.getString(R.string.add_edit_unavailable)) }
+                    return@launch
+                }
+                val originalAccount = existing?.let { accountRepository.getById(it.accountId) }
+                val accounts = (activeAccounts + listOfNotNull(originalAccount)).distinctBy { it.id }
+                editing = existing
+                val type = existing?.type?.takeIf { it != TransactionType.SAVINGS } ?: TransactionType.EXPENSE
+                val selectedAccount = accounts.find { it.id == (existing?.accountId ?: settings.selectedAccountId) }
+                    ?: accounts.firstOrNull()
+                val visibleCategories = loadCategories(type)
+                val originalCategory = existing?.categoryId?.let { id ->
+                    categoryRepository.observeByType(
+                        if (type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE, true,
+                    ).first().find { it.id == id }
+                }
+                val categories = (visibleCategories + listOfNotNull(originalCategory)).distinctBy { it.id }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        type = type,
+                        accounts = accounts,
+                        selectedAccountId = selectedAccount?.id ?: 1L,
+                        currencyCode = existing?.currencyCode ?: selectedAccount?.currencyCode ?: settings.defaultCurrencyCode,
+                        categories = categories,
+                        selectedCategoryId = if (existing != null) existing.categoryId else resolveInitialCategoryId(categories),
+                        input = existing?.let { e -> AmountInput.fromMinor(e.amountMinor) } ?: "",
+                        note = existing?.note.orEmpty(),
+                        dateMillis = existing?.dateMillis,
+                        templates = loadTemplates(type, categories),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(isLoading = false, loadFailed = true, errorMessage = context.getString(R.string.add_load_failed))
+                }
             }
         }
     }
@@ -147,7 +174,7 @@ class AddTransactionViewModel(
     }
 
     fun setType(type: TransactionType) {
-        if (type == TransactionType.SAVINGS || type == _uiState.value.type) return
+        if (type == TransactionType.SAVINGS || type == _uiState.value.type || _uiState.value.isSaving) return
         viewModelScope.launch {
             val categories = loadCategories(type)
             _uiState.update {
@@ -162,7 +189,24 @@ class AddTransactionViewModel(
         }
     }
 
-    fun onKey(key: String) = _uiState.update { it.copy(input = AmountInput.press(it.input, key), errorMessage = null) }
+    fun onKey(key: String) = _uiState.update { state ->
+        if (state.isLoading || state.loadFailed || state.isSaving) return@update state
+        if (key == "=") {
+            val minor = AmountCalculation.minorOrNull(state.input)
+            if (minor == null) state.copy(errorMessage = context.getString(R.string.add_calculation_error))
+            else state.copy(input = AmountInput.fromMinor(minor), calculationDone = true, errorMessage = null)
+        } else {
+            val input = if (state.calculationDone && (key == "," || key.singleOrNull()?.isDigit() == true)) "" else state.input
+            state.copy(input = AmountCalculation.press(input, key), calculationDone = false, errorMessage = null)
+        }
+    }
+
+    fun selectDate(date: LocalDate) = _uiState.update { state ->
+        // Меняем календарный день, сохраняя время исходной операции в местном часовом поясе.
+        val zone = ZoneId.systemDefault()
+        val original = java.time.Instant.ofEpochMilli(state.dateMillis ?: System.currentTimeMillis()).atZone(zone)
+        state.copy(dateMillis = date.atTime(original.toLocalTime()).atZone(zone).toInstant().toEpochMilli())
+    }
 
     fun setNote(note: String) = _uiState.update { it.copy(note = note.take(120)) }
 
@@ -178,6 +222,7 @@ class AddTransactionViewModel(
     fun applyTemplate(t: RecentTemplate) = _uiState.update {
         it.copy(
             input = AmountInput.fromMinor(t.amountMinor),
+            calculationDone = false,
             selectedCategoryId = t.categoryId ?: it.selectedCategoryId,
             note = t.note.orEmpty(),
             errorMessage = null,
@@ -205,6 +250,7 @@ class AddTransactionViewModel(
                 it.copy(
                     isScanning = false,
                     input = AmountInput.fromMinor(receipt.amountMinor),
+                    calculationDone = false,
                     dateMillis = millis,
                     note = noteText,
                     errorMessage = null,
@@ -225,13 +271,14 @@ class AddTransactionViewModel(
 
     fun save() {
         val state = _uiState.value
+        if (state.isSaving || state.isLoading || state.loadFailed || state.isScanning) return
         val amount = state.amountMinor
         if (amount <= 0L) {
             _uiState.update { it.copy(errorMessage = context.getString(R.string.error_enter_amount)) }
             return
         }
+        _uiState.update { it.copy(isSaving = true, errorMessage = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
             val now = System.currentTimeMillis()
             runCatching {
                 val base = editing
@@ -248,14 +295,16 @@ class AddTransactionViewModel(
                         createdAtMillis = base?.createdAtMillis ?: now,
                         accountId = state.selectedAccountId,
                         currencyCode = state.currencyCode,
-                        originalAmountMinor = amount,
-                        originalCurrencyCode = state.currencyCode,
-                        exchangeRate = 1.0,
+                        originalAmountMinor = if (base != null && base.amountMinor == amount && base.currencyCode == state.currencyCode) base.originalAmountMinor else amount,
+                        originalCurrencyCode = if (base != null && base.amountMinor == amount && base.currencyCode == state.currencyCode) base.originalCurrencyCode else state.currencyCode,
+                        exchangeRate = if (base != null && base.amountMinor == amount && base.currencyCode == state.currencyCode) base.exchangeRate else 1.0,
                     ),
                 )
-                if (state.type == TransactionType.EXPENSE) limitAlerts.check(state.selectedCategoryId)
             }.onSuccess {
-                _saved.value = buildSaveResult(state)
+                // Запись уже сохранена: сбой уведомления не должен предлагать записать её повторно.
+                runCatching { if (state.type == TransactionType.EXPENSE) limitAlerts.check(state.selectedCategoryId) }
+                _saved.value = if (state.isEdit) SaveResult(context.getString(R.string.add_updated), false)
+                else runCatching { buildSaveResult(state) }.getOrDefault(SaveResult(context.getString(R.string.add_saved_plain), false))
             }.onFailure { e ->
                 _uiState.update {
                     it.copy(isSaving = false, errorMessage = e.message ?: context.getString(R.string.error_save_failed))

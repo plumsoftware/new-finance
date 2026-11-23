@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -97,8 +98,15 @@ object AmountInput {
 fun AmountKeypad(
     onKey: (String) -> Unit,
     modifier: Modifier = Modifier,
+    calculator: Boolean = false,
 ) {
-    val rows = listOf(
+    val rows = if (calculator) listOf(
+        listOf("C", "="),
+        listOf("1", "2", "3", "+"),
+        listOf("4", "5", "6", "−"),
+        listOf("7", "8", "9", "×"),
+        listOf(AmountInput.COMMA, "0", AmountInput.BACKSPACE, "÷"),
+    ) else listOf(
         listOf("1", "2", "3"),
         listOf("4", "5", "6"),
         listOf("7", "8", "9"),
@@ -119,12 +127,21 @@ private fun KeypadKey(key: String, onKey: (String) -> Unit, modifier: Modifier) 
     val haptics = LocalHapticFeedback.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val description = if (key == AmountInput.BACKSPACE) stringResource(R.string.ds_key_backspace) else key
+    val description = when (key) {
+        AmountInput.BACKSPACE -> stringResource(R.string.ds_key_backspace)
+        "C" -> stringResource(R.string.add_calculator_clear)
+        "=" -> stringResource(R.string.add_calculator_equals)
+        "+" -> stringResource(R.string.add_calculator_plus)
+        "−" -> stringResource(R.string.add_calculator_minus)
+        "×" -> stringResource(R.string.add_calculator_multiply)
+        "÷" -> stringResource(R.string.add_calculator_divide)
+        else -> key
+    }
     Box(
         modifier = modifier
             .height(52.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(if (pressed) c.keyPressed else c.surface)
+            .background(if (pressed) c.keyPressed else if (key == "=") c.primary else c.surface)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClickLabel = description) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onKey(key)
@@ -139,7 +156,7 @@ private fun KeypadKey(key: String, onKey: (String) -> Unit, modifier: Modifier) 
                 modifier = Modifier.size(24.dp),
             )
         } else {
-            Text(key, style = FinanceType.titleLarge.copy(fontSize = 24.sp, fontWeight = FontWeight.Medium), color = c.textPrimary)
+            Text(key, style = FinanceType.titleLarge.copy(fontSize = 24.sp, fontWeight = FontWeight.Medium), color = if (key == "=") Color.White else c.textPrimary)
         }
     }
 }

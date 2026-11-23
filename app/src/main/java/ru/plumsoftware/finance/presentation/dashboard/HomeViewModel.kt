@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -24,6 +25,7 @@ import ru.plumsoftware.finance.domain.insights.KopiTip
 import ru.plumsoftware.finance.domain.insights.KopiTips
 import ru.plumsoftware.finance.domain.model.AccountWithBalance
 import ru.plumsoftware.finance.domain.model.AppSettings
+import ru.plumsoftware.finance.domain.model.BalanceBreakdown
 import ru.plumsoftware.finance.domain.model.Category
 import ru.plumsoftware.finance.domain.model.CategoryType
 import ru.plumsoftware.finance.domain.model.Goal
@@ -68,6 +70,7 @@ data class HomeUiState(
     val todayOps: List<TxItem> = emptyList(),
     val accountsCount: Int = 0,
     val totalBalanceMinor: Long = 0,
+    val balanceBreakdown: BalanceBreakdown = BalanceBreakdown(),
     /** Чистый денежный поток с начала текущего месяца: доходы минус расходы. */
     val monthlyNetMinor: Long = 0,
     val monthlyIncomeMinor: Long = 0,
@@ -142,7 +145,16 @@ class HomeViewModel(
         )
     }
 
-    val uiState: StateFlow<HomeUiState> = sources.map { build(it) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    private val currentDate = MutableStateFlow(LocalDate.now())
+
+    val uiState: StateFlow<HomeUiState> = combine(sources, currentDate) { data, date ->
+        build(data, date)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    /** Обновление при возвращении на главную и смене календарного дня без новых операций. */
+    fun refreshDate() {
+        currentDate.value = LocalDate.now()
+    }
 
     init {
         // Стрик учитывает операции и дни «Сегодня без трат» (§8.7).
@@ -168,8 +180,7 @@ class HomeViewModel(
         }
     }
 
-    private fun build(s: Sources): HomeUiState {
-        val today = LocalDate.now()
+    private fun build(s: Sources, today: LocalDate): HomeUiState {
         val ym = YearMonth.from(today)
         val catMap = s.categories.associateBy { it.id }
         val accMap = s.accounts.associate { it.account.id to it.account }
@@ -231,9 +242,10 @@ class HomeViewModel(
             smart = SmartSummary(s.assets.size, s.assets.sumOf { it.totalUses }, s.assets.sumOf { it.totalSavedMinor }),
             todayOps = todayOps,
             accountsCount = s.accounts.size,
-            totalBalanceMinor = s.accounts.sumOf { it.calculatedBalanceMinor },
+            totalBalanceMinor = s.accounts.filter { it.account.currencyCode == s.settings.defaultCurrencyCode }.sumOf { it.calculatedBalanceMinor },
+            balanceBreakdown = BalanceBreakdown.calculate(s.accounts, s.goals, s.settings.defaultCurrencyCode),
             monthlyNetMinor = s.tx
-                .filter { YearMonth.from(DateFmt.toLocalDate(it.dateMillis)) == ym }
+                .filter { YearMonth.from(DateFmt.toLocalDate(it.dateMillis)) == ym && it.currencyCode == s.settings.defaultCurrencyCode }
                 .sumOf { tx ->
                     when (tx.type) {
                         TransactionType.INCOME -> tx.amountMinor
@@ -242,10 +254,10 @@ class HomeViewModel(
                     }
                 },
             monthlyIncomeMinor = s.tx
-                .filter { it.type == TransactionType.INCOME && YearMonth.from(DateFmt.toLocalDate(it.dateMillis)) == ym }
+                .filter { it.type == TransactionType.INCOME && YearMonth.from(DateFmt.toLocalDate(it.dateMillis)) == ym && it.currencyCode == s.settings.defaultCurrencyCode }
                 .sumOf { it.amountMinor },
             monthlyExpenseMinor = s.tx
-                .filter { it.type == TransactionType.EXPENSE && YearMonth.from(DateFmt.toLocalDate(it.dateMillis)) == ym }
+                .filter { it.type == TransactionType.EXPENSE && YearMonth.from(DateFmt.toLocalDate(it.dateMillis)) == ym && it.currencyCode == s.settings.defaultCurrencyCode }
                 .sumOf { it.amountMinor },
             hasAnyTransactions = s.tx.isNotEmpty(),
         )

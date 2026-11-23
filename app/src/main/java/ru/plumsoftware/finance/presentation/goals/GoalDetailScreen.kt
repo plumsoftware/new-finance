@@ -3,6 +3,7 @@ package ru.plumsoftware.finance.presentation.goals
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,7 +41,6 @@ import ru.plumsoftware.finance.presentation.common.Money
 import ru.plumsoftware.finance.ui.ds.ButtonTonal
 import ru.plumsoftware.finance.ui.ds.FCard
 import ru.plumsoftware.finance.ui.ds.FSwitch
-import ru.plumsoftware.finance.ui.ds.InkCard
 import ru.plumsoftware.finance.ui.ds.Kopi
 import ru.plumsoftware.finance.ui.ds.LocalMascotSnackbar
 import ru.plumsoftware.finance.ui.ds.ProgressRing
@@ -118,8 +118,8 @@ fun GoalDetailScreen(
             // 3. Темп.
             val plan = state.plan
             if (plan != null && goal.remainingMinor > 0) {
-                InkCard(radius = 24.dp) {
-                    Text(stringResource(R.string.goal_if_save_monthly), style = FinanceType.bodySmall, color = c.onInkSecondary)
+                FCard(radius = 24.dp, padding = PaddingValues(20.dp), color = c.primary) {
+                    Text(stringResource(R.string.goal_if_save_monthly), style = FinanceType.bodySmall, color = Color.White.copy(alpha = 0.85f))
                     Text(Money.formatRounded(state.paceMinor, cur), style = FinanceType.headline, color = Color.White)
                     Slider(
                         value = state.paceMinor.toFloat(),
@@ -130,8 +130,8 @@ fun GoalDetailScreen(
                         valueRange = GoalPlanner.PACE_MIN.toFloat()..GoalPlanner.PACE_MAX.toFloat(),
                         colors = SliderDefaults.colors(
                             thumbColor = Color.White,
-                            activeTrackColor = c.onInkBar,
-                            inactiveTrackColor = Color.White.copy(alpha = 0.14f),
+                            activeTrackColor = Color.White,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.3f),
                         ),
                     )
                     plan.reachMonth?.let {
@@ -146,7 +146,7 @@ fun GoalDetailScreen(
                             if (slack >= 0) stringResource(R.string.goal_on_time, pluralStringResource(R.plurals.pl_months_short, slack, slack))
                             else stringResource(R.string.goal_late, pluralStringResource(R.plurals.pl_months_short, -slack, -slack)),
                             style = FinanceType.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (slack >= 0) c.onInkSuccess else c.onInkWarning,
+                            color = Color.White,
                         )
                     }
                     if (plan.deadlineMonth != null && plan.neededPerMonthMinor != null) {
@@ -158,7 +158,7 @@ fun GoalDetailScreen(
                                 Money.formatRounded(plan.neededPerMonthMinor, cur),
                             ),
                             style = FinanceType.caption,
-                            color = c.onInkSecondary,
+                            color = Color.White.copy(alpha = 0.85f),
                         )
                     }
                 }
