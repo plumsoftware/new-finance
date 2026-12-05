@@ -21,6 +21,7 @@ import com.yandex.mobile.ads.common.YandexAds
 import ru.plumsoftware.finance.ads.AppOpenAdManager
 // import ru.plumsoftware.finance.ads.InterstitialAdManager
 // import ru.plumsoftware.finance.ads.InterstitialPlacement
+import ru.plumsoftware.finance.presentation.community.ChannelPromotionSession
 import ru.plumsoftware.finance.di.adsModule
 import ru.plumsoftware.finance.di.dataModule
 import ru.plumsoftware.finance.di.presentationModule
@@ -38,6 +39,7 @@ class FinanceApplication : Application() {
         }
 
         getKoin().get<AppOpenAdManager>().register()
+        ChannelPromotionSession.register(this)
 
         YandexAds.initialize(this) {
             getKoin().get<AppOpenAdManager>().preload()

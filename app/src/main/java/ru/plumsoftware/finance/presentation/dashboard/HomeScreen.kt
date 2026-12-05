@@ -84,6 +84,9 @@ import ru.plumsoftware.finance.presentation.common.SavingsBalanceDetails
 import ru.plumsoftware.finance.presentation.common.TxItem
 import ru.plumsoftware.finance.presentation.common.hasPendingPermissions
 import ru.plumsoftware.finance.presentation.permissions.PermissionsBottomSheet
+import ru.plumsoftware.finance.presentation.community.ChannelPromotionSession
+import ru.plumsoftware.finance.presentation.community.CommunityBanner
+import ru.plumsoftware.finance.presentation.community.CommunitySheet
 import ru.plumsoftware.finance.ui.ads.NativeAdContainer
 import ru.plumsoftware.finance.ui.ads.NativeAdSession
 import ru.plumsoftware.finance.ui.ds.BlockGap
@@ -132,6 +135,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = koinViewModel(),
     settingsRepository: SettingsRepository = koinInject(),
     accountRepository: AccountRepository = koinInject(),
+    channelPromptAllowed: Boolean = true,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -145,6 +149,15 @@ fun HomeScreen(
     var showInitialBalance by remember { mutableStateOf(false) }
     var resumeTick by remember { mutableIntStateOf(0) }
     var settingsLoaded by remember { mutableStateOf(false) }
+    val communityPending = ChannelPromotionSession.promptPending
+    var communityReady by remember { mutableStateOf(false) }
+    LaunchedEffect(communityPending, channelPromptAllowed) {
+        communityReady = false
+        if (communityPending && channelPromptAllowed) {
+            delay(300L) // Give the foreground ad and biometric overlay priority.
+            communityReady = true
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) resumeTick++ }
@@ -164,11 +177,12 @@ fun HomeScreen(
         settingsRepository.settings.first()
         settingsLoaded = true
     }
-    LaunchedEffect(settingsLoaded, settings.permissionsPromptHidden, resumeTick) {
-        if (!settingsLoaded) return@LaunchedEffect
+    LaunchedEffect(settingsLoaded, settings.permissionsPromptHidden, resumeTick, communityPending) {
+        if (!settingsLoaded || communityPending) return@LaunchedEffect
         showPermissionsSheet = !settings.permissionsPromptHidden && hasPendingPermissions(context)
     }
-    LaunchedEffect(settingsLoaded, settings.initialBalancePromptCompleted, state.isLoading, showPermissionsSheet) {
+    LaunchedEffect(settingsLoaded, settings.initialBalancePromptCompleted, state.isLoading, showPermissionsSheet, communityPending) {
+        if (communityPending) return@LaunchedEffect
         if (!settingsLoaded || state.isLoading || settings.initialBalancePromptCompleted) {
             showInitialBalance = false
             return@LaunchedEffect
@@ -180,6 +194,9 @@ fun HomeScreen(
             return@LaunchedEffect
         }
         showInitialBalance = true
+    }
+    if (communityPending && communityReady && channelPromptAllowed && !showPermissionsSheet && !showInitialBalance) {
+        CommunitySheet(onDismiss = ChannelPromotionSession::dismiss)
     }
     if (showPermissionsSheet) {
         PermissionsBottomSheet(onDismiss = { dontShowAgain ->
@@ -269,9 +286,13 @@ fun HomeScreen(
                 FCard(padding = PaddingValues(0.dp)) { NativeAdContainer(adUnitId = AppConfig.nativeHome) }
             }
         }
-        state.tip?.let { tip ->
-            item(key = "tip") {
-                SwipeableTip(text = kopiTipText(tip, state.currencyCode), onDismiss = viewModel::hideTipForToday)
+        if (ChannelPromotionSession.showBanner) {
+            item(key = "community") { CommunityBanner() }
+        } else {
+            state.tip?.let { tip ->
+                item(key = "tip") {
+                    SwipeableTip(text = kopiTipText(tip, state.currencyCode), onDismiss = viewModel::hideTipForToday)
+                }
             }
         }
         if (state.upcoming.isNotEmpty()) {

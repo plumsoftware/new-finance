@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="community_eyebrow">ФИНАНСЫ И ИНВЕСТИЦИИ</string>
+    <string name="community_title">Деньги под контролем</string>
+    <string name="community_message">Подписывайтесь на наши каналы: новости экономики, полезные советы и идеи для ваших финансов.</string>
+    <string name="community_subscribe">Подписаться на канал</string>
+    <string name="community_dont_show">Больше не показывать</string>
+    <string name="community_later">Не сейчас</string>
+    <string name="community_banner_title">Финансы и инвестиции</string>
+    <string name="community_banner_message">Новости, советы и полезные идеи каждый день.</string>
+    <string name="community_settings_title">Наши каналы</string>
+    <string name="community_open_channel">Открыть канал</string>
+    <string name="community_link_error">Не удалось открыть ссылку</string>
+</resources>

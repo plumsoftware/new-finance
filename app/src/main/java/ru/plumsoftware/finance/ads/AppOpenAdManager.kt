@@ -7,6 +7,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -69,7 +72,8 @@ class AppOpenAdManager(
     private var loadedAd: AppOpenAd? = null
     private var loadedAtMs = 0L
     private var isLoading = false
-    private var isShowing = false
+    var isShowing by mutableStateOf(false)
+        private set
     private var lastShownAtMs = 0L
     private var lastLoadFailedAtMs = 0L
 

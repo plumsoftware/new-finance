@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="community_eyebrow">FINANCE &amp; INVESTING</string>
+    <string name="community_title">Stay on top of your money</string>
+    <string name="community_message">Follow our channels for economic news, practical tips and ideas for your finances.</string>
+    <string name="community_subscribe">Follow our channel</string>
+    <string name="community_dont_show">Do not show again</string>
+    <string name="community_later">Not now</string>
+    <string name="community_banner_title">Finance &amp; investing</string>
+    <string name="community_banner_message">News, tips and useful ideas every day.</string>
+    <string name="community_settings_title">Our channels</string>
+    <string name="community_open_channel">Open channel</string>
+    <string name="community_link_error">Unable to open the link</string>
+</resources>

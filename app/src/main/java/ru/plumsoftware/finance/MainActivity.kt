@@ -48,6 +48,7 @@ class MainActivity : FragmentActivity() {
     private val appLockViewModel: AppLockViewModel by viewModel()
     private val pendingImportLocalPath = mutableStateOf<String?>(null)
     private val pendingDeepLinkIntent = mutableStateOf<Intent?>(null)
+    private val launchAdFinished = mutableStateOf(false)
 
     private lateinit var importPickerLauncher: ActivityResultLauncher<Uri?>
 
@@ -64,10 +65,12 @@ class MainActivity : FragmentActivity() {
             }
         }
 
+        launchAdFinished.value = savedInstanceState != null
         enableEdgeToEdge()
         setContent {
             AppRoot(
                 appLockViewModel = appLockViewModel,
+                channelPromptAllowed = launchAdFinished.value && !appOpenAdManager.isShowing,
                 pendingImportLocalPath = pendingImportLocalPath.value,
                 onPendingImportConsumed = { pendingImportLocalPath.value = null },
                 pendingDeepLinkIntent = pendingDeepLinkIntent.value,
@@ -75,7 +78,7 @@ class MainActivity : FragmentActivity() {
             )
         }
 
-        if (savedInstanceState == null) appOpenAdManager.showOnLaunch(this)
+        if (savedInstanceState == null) appOpenAdManager.showOnLaunch(this) { launchAdFinished.value = true }
 
         handleIntent(intent)
     }
@@ -156,6 +159,7 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun AppRoot(
     appLockViewModel: AppLockViewModel,
+    channelPromptAllowed: Boolean,
     pendingImportLocalPath: String? = null,
     onPendingImportConsumed: () -> Unit = {},
     pendingDeepLinkIntent: Intent? = null,
@@ -191,6 +195,7 @@ private fun AppRoot(
     Box(modifier = Modifier.fillMaxSize()) {
         FinanceApp(
             modifier = Modifier.fillMaxSize(),
+            channelPromptAllowed = channelPromptAllowed && !(settings.biometricEnabled && isLocked),
             pendingImportLocalPath = pendingImportLocalPath,
             onPendingImportConsumed = onPendingImportConsumed,
             pendingDeepLinkIntent = pendingDeepLinkIntent,

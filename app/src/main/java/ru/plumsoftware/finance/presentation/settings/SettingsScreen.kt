@@ -51,6 +51,7 @@ import ru.plumsoftware.finance.presentation.common.Money
 import ru.plumsoftware.finance.presentation.export.ReportExportSheet
 import ru.plumsoftware.finance.presentation.importdata.ImportPickerSheet
 import ru.plumsoftware.finance.ui.components.CurrencyPickerSheet
+import ru.plumsoftware.finance.presentation.community.CommunitySettingsRows
 import ru.plumsoftware.finance.ui.ds.CardDivider
 import ru.plumsoftware.finance.ui.ds.Kopi
 import ru.plumsoftware.finance.ui.ds.KopiImage
@@ -331,6 +332,9 @@ fun SettingsScreen(
                 )
             }
         }
+
+        item { SectionHeader(stringResource(R.string.community_settings_title)) }
+        item { Group { CommunitySettingsRows() } }
 
         item { SectionHeader(stringResource(R.string.settings_group_app)) }
         item {
