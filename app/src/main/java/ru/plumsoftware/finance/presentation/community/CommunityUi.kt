@@ -84,20 +84,21 @@ private fun CommunityLinks(onChannelClick: (Channel) -> Unit) {
 @Composable
 private fun ChannelRow(channel: Channel, subtitle: String, tonal: Boolean, onClick: () -> Unit) {
     val c = FinanceTheme.colors
+    val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(if (tonal) 18.dp else 0.dp))
             .background(if (tonal) c.bg else c.surface)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+            .heightIn(min = 60.dp).padding(horizontal = if (largeText) 8.dp else 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (largeText) 8.dp else 12.dp),
     ) {
-        Icon(painterResource(channel.icon), null, tint = Color.Unspecified, modifier = Modifier.size(40.dp))
+        Icon(painterResource(channel.icon), null, tint = Color.Unspecified, modifier = Modifier.size(if (largeText) 32.dp else 40.dp))
         Column(Modifier.weight(1f)) {
             Text(channel.title, style = FinanceType.titleBold, color = c.textPrimary)
             Text(subtitle, style = FinanceType.bodySmall, color = c.textSecondary)
         }
-        Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.primaryTonalText, modifier = Modifier.size(20.dp))
+        if (!largeText) Icon(painterResource(R.drawable.ic_chevron_right), null, tint = c.primaryTonalText, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -148,7 +149,7 @@ private fun CommunityContent(
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.community_eyebrow), style = FinanceType.label, color = Color(0xFFAECFFF))
-                    Text(stringResource(R.string.community_title), style = FinanceType.headline, color = Color.White)
+                    Text(stringResource(R.string.community_title), style = if (showMascot) FinanceType.headline else FinanceType.titleLarge, color = Color.White)
                 }
                 if (showMascot) KopiImage(Kopi.HAPPY, mascotSize)
             }
