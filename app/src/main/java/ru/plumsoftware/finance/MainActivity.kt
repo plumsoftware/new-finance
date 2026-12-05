@@ -48,6 +48,7 @@ class MainActivity : FragmentActivity() {
     private val appLockViewModel: AppLockViewModel by viewModel()
     private val pendingImportLocalPath = mutableStateOf<String?>(null)
     private val pendingDeepLinkIntent = mutableStateOf<Intent?>(null)
+    private val launchAdFinished = mutableStateOf(false)
 
     private lateinit var importPickerLauncher: ActivityResultLauncher<Uri?>
 
@@ -64,10 +65,12 @@ class MainActivity : FragmentActivity() {
             }
         }
 
+        launchAdFinished.value = savedInstanceState != null
         enableEdgeToEdge()
         setContent {
             AppRoot(
                 appLockViewModel = appLockViewModel,
+                launchAdFinished = launchAdFinished.value,
                 pendingImportLocalPath = pendingImportLocalPath.value,
                 onPendingImportConsumed = { pendingImportLocalPath.value = null },
                 pendingDeepLinkIntent = pendingDeepLinkIntent.value,
@@ -75,7 +78,9 @@ class MainActivity : FragmentActivity() {
             )
         }
 
-        if (savedInstanceState == null) appOpenAdManager.showOnLaunch(this)
+        if (savedInstanceState == null) {
+            appOpenAdManager.showOnLaunch(this) { launchAdFinished.value = true }
+        }
 
         handleIntent(intent)
     }
@@ -156,6 +161,7 @@ class MainActivity : FragmentActivity() {
 @Composable
 private fun AppRoot(
     appLockViewModel: AppLockViewModel,
+    launchAdFinished: Boolean,
     pendingImportLocalPath: String? = null,
     onPendingImportConsumed: () -> Unit = {},
     pendingDeepLinkIntent: Intent? = null,
@@ -166,6 +172,7 @@ private fun AppRoot(
     val activity = LocalContext.current as FragmentActivity
     val biometricHelper = remember(activity) { BiometricHelper(activity) }
     val isLocked = appLockViewModel.isLocked
+    val appOpenAdManager: AppOpenAdManager = koinInject()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner, settings.biometricEnabled) {
@@ -191,6 +198,7 @@ private fun AppRoot(
     Box(modifier = Modifier.fillMaxSize()) {
         FinanceApp(
             modifier = Modifier.fillMaxSize(),
+            communityAllowed = launchAdFinished && !appOpenAdManager.isShowing && !isLocked,
             pendingImportLocalPath = pendingImportLocalPath,
             onPendingImportConsumed = onPendingImportConsumed,
             pendingDeepLinkIntent = pendingDeepLinkIntent,

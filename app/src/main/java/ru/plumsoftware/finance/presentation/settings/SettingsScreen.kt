@@ -46,6 +46,7 @@ import ru.plumsoftware.finance.domain.analytics.DateRange
 import ru.plumsoftware.finance.domain.model.ThemeMode
 import ru.plumsoftware.finance.domain.util.SupportedCurrencies
 import ru.plumsoftware.finance.presentation.common.BiometricHelper
+import ru.plumsoftware.finance.presentation.community.CommunitySettingsRows
 import ru.plumsoftware.finance.presentation.common.DateFmt
 import ru.plumsoftware.finance.presentation.common.Money
 import ru.plumsoftware.finance.presentation.export.ReportExportSheet
@@ -331,6 +332,9 @@ fun SettingsScreen(
                 )
             }
         }
+
+        item { SectionHeader(stringResource(R.string.community_settings_title)) }
+        item { Group { CommunitySettingsRows() } }
 
         item { SectionHeader(stringResource(R.string.settings_group_app)) }
         item {

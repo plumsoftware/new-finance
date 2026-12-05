@@ -838,4 +838,16 @@
     <string name="without_savings">Without savings</string>
     <string name="savings_label">Savings</string>
     <string name="edit_balance_combined_error">Select a specific account to change its balance.</string>
+    <string name="community_title">Finance and investments</string>
+    <string name="community_eyebrow">OUR CHANNELS</string>
+    <string name="community_description">Economic news, useful money tips and investment insights. Follow us wherever it suits you.</string>
+    <string name="community_home_description">More about money and investing in our channels.</string>
+    <string name="community_telegram">Telegram</string>
+    <string name="community_max">MAX</string>
+    <string name="community_open_telegram">Open Telegram channel</string>
+    <string name="community_open_max">Open MAX channel</string>
+    <string name="community_later">Not now</string>
+    <string name="community_never">Do not show again</string>
+    <string name="community_settings_title">Follow us</string>
+    <string name="community_link_error">Could not open the link</string>
 </resources>

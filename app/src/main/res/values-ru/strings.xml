@@ -839,4 +839,16 @@
     <string name="without_savings">Без накоплений</string>
     <string name="savings_label">Накопления</string>
     <string name="edit_balance_combined_error">Выберите конкретный счет для изменения баланса.</string>
+    <string name="community_title">Финансы и инвестиции</string>
+    <string name="community_eyebrow">НАШИ КАНАЛЫ</string>
+    <string name="community_description">Новости экономики, полезные советы о деньгах и инвестициях. Читайте нас там, где вам удобно.</string>
+    <string name="community_home_description">Больше о деньгах и инвестициях в наших каналах.</string>
+    <string name="community_telegram">Telegram</string>
+    <string name="community_max">MAX</string>
+    <string name="community_open_telegram">Открыть канал в Telegram</string>
+    <string name="community_open_max">Открыть канал в MAX</string>
+    <string name="community_later">Не сейчас</string>
+    <string name="community_never">Больше не показывать</string>
+    <string name="community_settings_title">Мы в соцсетях</string>
+    <string name="community_link_error">Не удалось открыть ссылку</string>
 </resources>

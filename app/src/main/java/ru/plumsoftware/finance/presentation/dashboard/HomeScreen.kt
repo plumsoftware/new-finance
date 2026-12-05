@@ -84,6 +84,9 @@ import ru.plumsoftware.finance.presentation.common.SavingsBalanceDetails
 import ru.plumsoftware.finance.presentation.common.TxItem
 import ru.plumsoftware.finance.presentation.common.hasPendingPermissions
 import ru.plumsoftware.finance.presentation.permissions.PermissionsBottomSheet
+import ru.plumsoftware.finance.presentation.community.CommunityDialog
+import ru.plumsoftware.finance.presentation.community.CommunityHomeCard
+import ru.plumsoftware.finance.presentation.community.CommunitySession
 import ru.plumsoftware.finance.ui.ads.NativeAdContainer
 import ru.plumsoftware.finance.ui.ads.NativeAdSession
 import ru.plumsoftware.finance.ui.ds.BlockGap
@@ -132,12 +135,14 @@ fun HomeScreen(
     viewModel: HomeViewModel = koinViewModel(),
     settingsRepository: SettingsRepository = koinInject(),
     accountRepository: AccountRepository = koinInject(),
+    communityAllowed: Boolean = true,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = AppSettings())
     val c = FinanceTheme.colors
+    val community by CommunitySession.state.collectAsStateWithLifecycle()
 
     // region Первый запуск: разрешения и начальный баланс (§6.14)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -164,16 +169,16 @@ fun HomeScreen(
         settingsRepository.settings.first()
         settingsLoaded = true
     }
-    LaunchedEffect(settingsLoaded, settings.permissionsPromptHidden, resumeTick) {
-        if (!settingsLoaded) return@LaunchedEffect
+    LaunchedEffect(settingsLoaded, settings.permissionsPromptHidden, resumeTick, community.pending) {
+        if (!settingsLoaded || community.pending) return@LaunchedEffect
         showPermissionsSheet = !settings.permissionsPromptHidden && hasPendingPermissions(context)
     }
-    LaunchedEffect(settingsLoaded, settings.initialBalancePromptCompleted, state.isLoading, showPermissionsSheet) {
+    LaunchedEffect(settingsLoaded, settings.initialBalancePromptCompleted, state.isLoading, showPermissionsSheet, community.pending) {
         if (!settingsLoaded || state.isLoading || settings.initialBalancePromptCompleted) {
             showInitialBalance = false
             return@LaunchedEffect
         }
-        if (showPermissionsSheet || hasPendingPermissions(context) && !settings.permissionsPromptHidden) return@LaunchedEffect
+        if (community.pending || showPermissionsSheet || hasPendingPermissions(context) && !settings.permissionsPromptHidden) return@LaunchedEffect
         val account = accountRepository.getDefault() ?: return@LaunchedEffect
         if (account.initialBalanceMinor != 0L || state.totalBalanceMinor != 0L) {
             settingsRepository.update { it.copy(initialBalancePromptCompleted = true) }
@@ -210,6 +215,10 @@ fun HomeScreen(
         )
     }
     // endregion
+
+    if (community.pending && communityAllowed && !showPermissionsSheet && !showInitialBalance) {
+        CommunityDialog(onDismiss = CommunitySession::dismiss)
+    }
 
     val shareText = stringResource(R.string.home_share_app_text, AppConfig.storeListingUrl)
     val shareTitle = stringResource(R.string.home_share_app)
@@ -269,9 +278,13 @@ fun HomeScreen(
                 FCard(padding = PaddingValues(0.dp)) { NativeAdContainer(adUnitId = AppConfig.nativeHome) }
             }
         }
-        state.tip?.let { tip ->
-            item(key = "tip") {
-                SwipeableTip(text = kopiTipText(tip, state.currencyCode), onDismiss = viewModel::hideTipForToday)
+        if (community.showHomeCard) {
+            item(key = "community") { CommunityHomeCard() }
+        } else {
+            state.tip?.let { tip ->
+                item(key = "tip") {
+                    SwipeableTip(text = kopiTipText(tip, state.currencyCode), onDismiss = viewModel::hideTipForToday)
+                }
             }
         }
         if (state.upcoming.isNotEmpty()) {

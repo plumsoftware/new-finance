@@ -72,6 +72,7 @@ import ru.plumsoftware.finance.presentation.limits.LimitsScreen
 import ru.plumsoftware.finance.presentation.categories.CategoriesScreen
 import ru.plumsoftware.finance.presentation.categories.CategoryEditorScreen
 import ru.plumsoftware.finance.presentation.dashboard.HomeScreen
+import ru.plumsoftware.finance.presentation.community.CommunitySession
 import ru.plumsoftware.finance.presentation.export.ExportScreen
 import ru.plumsoftware.finance.presentation.importdata.ImportPickerDeepLinkScreen
 import ru.plumsoftware.finance.presentation.importdata.ImportPreviewScreen
@@ -129,6 +130,7 @@ fun FinanceApp(
     onPendingImportConsumed: () -> Unit = {},
     pendingDeepLinkIntent: android.content.Intent? = null,
     onPendingDeepLinkConsumed: () -> Unit = {},
+    communityAllowed: Boolean = true,
 ) {
     val settings by settingsRepository.settings.collectAsStateWithLifecycle(
         initialValue = AppSettings(),
@@ -247,6 +249,7 @@ fun FinanceApp(
                     composable(route = AppRoute.Onboarding.route) {
                         OnboardingScreen(
                             onComplete = {
+                                CommunitySession.onboardingFinished()
                                 navController.navigate(AppRoute.Home.route) {
                                     popUpTo(AppRoute.Onboarding.route) { inclusive = true }
                                 }
@@ -255,6 +258,7 @@ fun FinanceApp(
                     }
                     composable(route = AppRoute.Home.route) {
                         HomeScreen(
+                            communityAllowed = communityAllowed,
                             onOpenSmartSavingsClick = { navController.navigate(AppRoute.SmartSavings.route) },
                             onOpenGoalsClick = { navController.navigate(AppRoute.Goals.route) },
                             onOpenHistoryClick = { navController.navigate(AppRoute.History.route) },
