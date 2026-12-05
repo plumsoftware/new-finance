@@ -11,7 +11,10 @@ class CommunityPresentationTest {
             state = state.nextEntry()
             assertEquals(entry % 3 == 0, state.pending)
             assertEquals(entry % 2 == 0 && entry % 3 != 0, state.showHomeCard)
-            if (state.pending) state = state.dismissed(false)
+            if (state.pending) {
+                state = state.dismissed(false)
+                assertFalse(state.showHomeCard)
+            }
         }
     }
 

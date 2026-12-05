@@ -16,7 +16,7 @@ internal data class CommunityPresentation(
     val optedOut: Boolean = false,
 ) {
     val showHomeCard: Boolean
-        get() = !optedOut && !pending && entries > 0 && entries % 2 == 0
+        get() = !optedOut && !pending && entries > 0 && entries % 2 == 0 && entries % 3 != 0
 
     fun nextEntry(): CommunityPresentation {
         // Six is a complete cycle of the three-entry prompt and two-entry home card.

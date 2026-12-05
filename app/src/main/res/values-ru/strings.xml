@@ -841,7 +841,7 @@
     <string name="edit_balance_combined_error">Выберите конкретный счет для изменения баланса.</string>
     <string name="community_title">Финансы и инвестиции</string>
     <string name="community_eyebrow">НАШИ КАНАЛЫ</string>
-    <string name="community_description">Новости экономики, полезные советы о деньгах и инвестициях. Читайте нас там, где вам удобно.</string>
+    <string name="community_description">Подпишитесь, чтобы читать новости экономики, советы о деньгах и инвестициях.</string>
     <string name="community_home_description">Больше о деньгах и инвестициях в наших каналах.</string>
     <string name="community_telegram">Telegram</string>
     <string name="community_max">MAX</string>

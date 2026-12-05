@@ -27,6 +27,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
+import android.content.res.Configuration
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ru.plumsoftware.finance.R
@@ -38,12 +40,36 @@ import ru.plumsoftware.finance.ui.theme.FinanceType
 @Composable
 internal fun CommunityDialog(onDismiss: (Boolean) -> Unit) {
     val context = LocalContext.current
-    val c = FinanceTheme.colors
+    CommunityDialogContent(
+        onDismiss = onDismiss,
+        onOpen = { openCommunityChannel(context, it) },
+    )
+}
+
+@Composable
+private fun CommunityDialogContent(
+    onDismiss: (Boolean) -> Unit,
+    onOpen: (CommunityChannel) -> Boolean,
+) {
     var never by rememberSaveable { mutableStateOf(false) }
     Dialog(
         onDismissRequest = { onDismiss(never) },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        CommunityPanel(never, { never = it }, { onDismiss(never) }, { channel ->
+            if (onOpen(channel) && never) onDismiss(true)
+        })
+    }
+}
+
+@Composable
+private fun CommunityPanel(
+    never: Boolean,
+    onNeverChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onOpen: (CommunityChannel) -> Unit,
+) {
+    val c = FinanceTheme.colors
         // Width is capped on tablets; scrolling keeps all actions accessible in landscape
         // and with enlarged system fonts. No fixed dialog height or single-line text.
         Column(
@@ -62,13 +88,13 @@ internal fun CommunityDialog(onDismiss: (Boolean) -> Unit) {
                 modifier = Modifier.padding(horizontal = 4.dp))
             CommunityChannel.entries.forEach { channel ->
                 ChannelRow(channel) {
-                    if (openCommunityChannel(context, channel) && never) onDismiss(true)
+                    onOpen(channel)
                 }
             }
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .toggleable(value = never, role = Role.Checkbox, onValueChange = { never = it })
+                    .toggleable(value = never, role = Role.Checkbox, onValueChange = onNeverChange)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -82,18 +108,16 @@ internal fun CommunityDialog(onDismiss: (Boolean) -> Unit) {
                     color = c.textSecondary, modifier = Modifier.weight(1f))
             }
             TextButton(
-                onClick = { onDismiss(never) },
+                onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
                 Text(stringResource(R.string.community_later), style = FinanceType.title, color = c.primaryTonalText)
             }
         }
-    }
 }
 
 @Composable
 private fun CommunityHero() {
-    val c = FinanceTheme.colors
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF0B1E3F), Color(0xFF254D87))))
@@ -172,5 +196,18 @@ internal fun CommunitySettingsRows() {
     CommunityChannel.entries.forEachIndexed { index, channel ->
         if (index != 0) CardDivider()
         ChannelRow(channel, framed = false) { openCommunityChannel(context, channel) }
+    }
+}
+
+@Preview(name = "Community — light", widthDp = 390, heightDp = 844, locale = "ru", showBackground = true)
+@Preview(name = "Community — dark", widthDp = 390, heightDp = 844, locale = "ru", uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true)
+@Preview(name = "Community — compact", widthDp = 320, heightDp = 568, fontScale = 1.3f, locale = "ru", showBackground = true)
+@Preview(name = "Community — landscape / large text", widthDp = 640, heightDp = 360, fontScale = 1.5f, locale = "ru", showBackground = true)
+@Composable
+private fun CommunityPanelPreview() {
+    FinanceTheme {
+        Box(Modifier.fillMaxSize().background(FinanceTheme.colors.bg), contentAlignment = Alignment.Center) {
+            CommunityPanel(false, {}, {}, {})
+        }
     }
 }
