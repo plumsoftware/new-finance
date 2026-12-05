@@ -131,13 +131,18 @@ private fun CommunityContent(
 ) {
     val c = FinanceTheme.colors
     Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF0B1E3F), Color(0xFF16468B))))
+                .padding(16.dp),
         ) {
+            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val showMascot = fontScale <= 1.3f
+            val mascotSize = if (maxWidth < 300.dp) 60.dp else 88.dp
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(listOf(Color(0xFF0B1E3F), Color(0xFF16468B))))
-                    .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -145,22 +150,23 @@ private fun CommunityContent(
                     Text(stringResource(R.string.community_eyebrow), style = FinanceType.label, color = Color(0xFFAECFFF))
                     Text(stringResource(R.string.community_title), style = FinanceType.headline, color = Color.White)
                 }
-                KopiImage(Kopi.HAPPY, 88.dp)
+                if (showMascot) KopiImage(Kopi.HAPPY, mascotSize)
             }
-            Text(stringResource(R.string.community_message), style = FinanceType.body, color = c.textSecondary,
-                modifier = Modifier.padding(horizontal = 4.dp))
-            CommunityLinks(onChannelClick)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .toggleable(value = dontShowAgain, role = Role.Checkbox, onValueChange = onCheckedChange),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = dontShowAgain, onCheckedChange = null,
-                    modifier = Modifier.padding(start = 4.dp, end = 12.dp),
-                    colors = CheckboxDefaults.colors(checkedColor = c.primary, uncheckedColor = c.textSecondary))
-                Text(stringResource(R.string.community_dont_show), style = FinanceType.bodySmall, color = c.textSecondary)
-            }
-            ButtonTonal(stringResource(R.string.community_later), onLater, Modifier.fillMaxWidth())
+        }
+        Text(stringResource(R.string.community_message), style = FinanceType.body, color = c.textSecondary,
+            modifier = Modifier.padding(horizontal = 4.dp))
+        CommunityLinks(onChannelClick)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .toggleable(value = dontShowAgain, role = Role.Checkbox, onValueChange = onCheckedChange),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = dontShowAgain, onCheckedChange = null,
+                modifier = Modifier.padding(start = 4.dp, end = 12.dp),
+                colors = CheckboxDefaults.colors(checkedColor = c.primary, uncheckedColor = c.textSecondary))
+            Text(stringResource(R.string.community_dont_show), style = FinanceType.bodySmall, color = c.textSecondary)
+        }
+        ButtonTonal(stringResource(R.string.community_later), onLater, Modifier.fillMaxWidth())
     }
 }
 
